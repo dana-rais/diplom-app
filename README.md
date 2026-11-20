@@ -82,7 +82,7 @@ lib/features/          onboarding, Home, module list, progress, settings
 lib/l10n/              ARB files (kk, ru) + generated localizations
 assets/audio/{kk,ru}/  recorded voice lines (mp3), assets/audio/sfx/
 assets/fonts/          bundled Noto Sans (supports Kazakh)
-tool/audio/            audio manifest, audio_tool.dart, edge_tts.sh, setup_tts.sh, make_sfx.sh
+tool/audio/            audio manifest, voices.json, audio_tool.dart, edge_tts.sh, setup_tts.sh, make_sfx.sh
 test/                  see above
 ```
 
@@ -158,6 +158,42 @@ dart run tool/audio/audio_tool.dart generate --engine cmd --lang kk --template '
 dart run tool/audio/audio_tool.dart generate --engine cmd --lang ru --template 'sh tool/audio/edge_tts.sh'
 dart run tool/audio/audio_tool.dart status --strict
 sh tool/audio/make_sfx.sh         # success chime, ffmpeg only
+```
+
+#### Voices per line: `tool/audio/voices.json`
+
+`generate --engine cmd` reads this versioned file and passes the voice to the
+template as `KADAM_TTS_VOICE_KK` / `KADAM_TTS_VOICE_RU` for every key:
+
+- `defaults`: voice per language (Aigul kk, Svetlana ru).
+- `rules`: `match` is a glob on the key (`*` any characters, `?` one), `voices`
+  gives a voice per language; the last matching rule wins. Currently
+  `cyber.*.caller` (the scam caller lines) are read by **kk-KZ-DauletNeural** and
+  **ru-RU-DmitryNeural**.
+- `segmented`: a key spoken as several pieces. Each segment is `{lang, voice,
+  text}` (`lang` is `kk` or `ru`); the template runs once per segment (to temp
+  files, `KADAM_LANG` = the segment language), then ffmpeg joins them with
+  `pauseMs` of silence into one mono 24 kHz / 48 kb/s mp3, written atomically.
+  The same file is used for both languages. Only `onb.welcome` is bilingual:
+  Kazakh «Сәлеметсіз бе! Тілді таңдаңыз.» (Aigul), 0.4 s pause, Russian
+  «Здравствуйте! Выберите язык.» (Svetlana). Keep it in sync with the manifest
+  text of `onb.welcome` by hand.
+
+The file is validated before anything is generated: unknown keys, rules that
+match nothing, empty or unsafe voice names and languages other than kk/ru are
+errors. If it is absent the template's own voice defaults apply. `--engine say`
+ignores `voices.json` and speaks the manifest text.
+
+`generate` and `status` warn when a segment's text is no longer contained in the
+manifest text of its key (`status --strict` then fails). Custom `--template`
+commands should read the text from a file, as `edge_tts.sh` does, not pass
+`$KADAM_TEXT` as an argv value (it could be parsed as an option).
+
+`--only <glob>[,<glob>]` limits `generate` to matching keys (an unmatched glob is
+an error), e.g. redo just the changed lines:
+
+```
+dart run tool/audio/audio_tool.dart generate --engine cmd --lang kk --template 'sh tool/audio/edge_tts.sh' --force --only 'onb.welcome,cyber.*.caller'
 ```
 
 Existing files are skipped (`--force` to redo, `--dry-run` to list). Each file

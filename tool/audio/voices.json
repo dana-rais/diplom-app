@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "defaults": {
+    "kk": "kk-KZ-AigulNeural",
+    "ru": "ru-RU-SvetlanaNeural"
+  },
+  "rules": [
+    {
+      "match": "cyber.*.caller",
+      "voices": {
+        "kk": "kk-KZ-DauletNeural",
+        "ru": "ru-RU-DmitryNeural"
+      }
+    }
+  ],
+  "segmented": {
+    "onb.welcome": {
+      "pauseMs": 400,
+      "segments": [
+        {
+          "lang": "kk",
+          "voice": "kk-KZ-AigulNeural",
+          "text": "Сәлеметсіз бе! Тілді таңдаңыз."
+        },
+        {
+          "lang": "ru",
+          "voice": "ru-RU-SvetlanaNeural",
+          "text": "Здравствуйте! Выберите язык."
+        }
+      ]
+    }
+  }
+}
